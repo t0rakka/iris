@@ -1,4 +1,4 @@
-# Iris 0.1.0
+# Iris - Lightweight Vulkan UI library
 
 A C++20 static library for Vulkan user interfaces, built on Mango.
 Iris provides a linear FP16 canvas, text, controls and image atlas drawing.
