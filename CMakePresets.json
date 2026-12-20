@@ -1,0 +1,42 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 21
+    },
+    "configurePresets": [
+        {
+            "name": "default",
+            "description": "Ninja Release \u2014 system / find_package dependencies",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "vcpkg",
+            "description": "Ninja Release \u2014 vcpkg toolchain",
+            "inherits": [
+                "default"
+            ],
+            "cacheVariables": {
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_MANIFEST_MODE": "OFF"
+            },
+            "binaryDir": "${sourceDir}/build-vcpkg"
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "default",
+            "configurePreset": "default",
+            "jobs": 0
+        },
+        {
+            "name": "vcpkg",
+            "configurePreset": "vcpkg",
+            "jobs": 0
+        }
+    ]
+}

@@ -1,0 +1,4 @@
+/build/
+/build-vcpkg/
+/CMakeUserPresets.json
+.DS_Store

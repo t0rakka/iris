@@ -1,0 +1,8 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if(NOT TARGET mango::mango)
+    find_dependency(mango)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/irisTargets.cmake")
+check_required_components(iris)
