@@ -30,12 +30,12 @@ containing vcpkg. The preset selects its toolchain and uses classic mode.
 $env:VCPKG_ROOT = "C:\src\vcpkg"
 cmake --preset vcpkg
 cmake --build --preset vcpkg
-cmake --install build-vcpkg --prefix "$HOME/iris-local"
+cmake --install build-vcpkg
 ```
 
-Pass `-DCMAKE_PREFIX_PATH="$HOME/iris-local"` to consumers. If Mango is
-also in a custom location, include both prefixes in a semicolon-separated
-list. The default preset uses Ninja on Windows too. Each preset has its own
+The vcpkg preset installs into `$VCPKG_ROOT/installed/<triplet>`, next to
+Mango. Consumers that use the vcpkg toolchain find Iris on that search path.
+The default preset uses Ninja on Windows too. Each preset has its own
 build directory so they never share a cached compiler or toolchain.
 
 ## Use from CMake

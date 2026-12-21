@@ -1,6 +1,16 @@
 cmake_minimum_required(VERSION 3.21)
 project(iris VERSION 0.1.0 LANGUAGES CXX)
 
+# The vcpkg toolchain sets these. Classic mode installs into
+# $VCPKG_ROOT/installed/<triplet>, next to Mango. Leave the platform
+# default prefix alone for the default preset on macOS and Linux.
+if(PROJECT_IS_TOP_LEVEL
+        AND DEFINED VCPKG_INSTALLED_DIR AND NOT VCPKG_INSTALLED_DIR STREQUAL ""
+        AND DEFINED VCPKG_TARGET_TRIPLET AND NOT VCPKG_TARGET_TRIPLET STREQUAL "")
+    set(CMAKE_INSTALL_PREFIX "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}"
+        CACHE PATH "Install path prefix" FORCE)
+endif()
+
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
