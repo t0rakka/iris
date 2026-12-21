@@ -8,14 +8,15 @@
 
 namespace iris
 {
-    Widgets::Widgets(Device device, const std::string& fontPath, std::span<const char* const> icons)
-        : canvas(device, icons)
+    Widgets::Widgets(Device device, const filesystem::Path& data, std::string_view fontName,
+                     std::span<const char* const> icons)
+        : canvas(device, data, icons)
         , text(vulkan::FontRenderer::CreateInfo { device.physical, device.logical,
             device.queue, device.queueFamily, &device.allocator })
-        , font(text.load(fontPath))
+        , font(text.load(data, std::string(fontName)))
     {
         if (!font)
-            MANGO_EXCEPTION("[ui] Cannot load {}", fontPath);
+            MANGO_EXCEPTION("[ui] Cannot load {}", fontName);
     }
 
     void Widgets::begin(VkCommandBuffer cmd, VkExtent2D size, VkImageView scene, VkImageView camera,

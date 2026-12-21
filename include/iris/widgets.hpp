@@ -4,6 +4,7 @@
 #pragma once
 
 #include <iris/canvas.hpp>
+#include <mango/filesystem/path.hpp>
 #include <mango/vulkan/font.hpp>
 #include <string_view>
 
@@ -34,7 +35,8 @@ namespace iris
         Canvas canvas;
         Palette colors;
 
-        Widgets(Device device, const std::string& fontPath, std::span<const char* const> icons = {});
+        Widgets(Device device, const filesystem::Path& data, std::string_view font,
+                std::span<const char* const> icons = {});
         void begin(VkCommandBuffer cmd, VkExtent2D size, VkImageView scene, VkImageView camera,
                    float scale, bool hdr, int x, int y);
         vulkan::RenderTarget& end(VkCommandBuffer cmd, VkExtent2D size, u32 frameIndex);

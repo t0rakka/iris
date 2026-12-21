@@ -7,6 +7,7 @@
 #include <cstring>
 #include <mango/core/exception.hpp>
 #include <mango/core/print.hpp>
+#include <mango/filesystem/file.hpp>
 #include <mango/image/image.hpp>
 #include <mango/vulkan/compiler.hpp>
 
@@ -109,17 +110,17 @@ namespace iris
         }
     }
 
-    void Canvas::loadIcons(std::span<const char* const> paths)
+    void Canvas::loadIcons(const filesystem::Path& data, std::span<const char* const> icons)
     {
         const image::Format format(32, image::Format::UNORM, image::Format::RGBA, 8, 8, 8, 8);
         // Keep a valid descriptor on canvases without controls (external monitor).
         std::vector<u32> pixels(1, 0);
-        for (const char* path : paths)
+        for (const char* name : icons)
         {
             Icon icon {};
             try
             {
-                image::Bitmap bitmap(path, format);
+                image::Bitmap bitmap(filesystem::File(data, name), format);
                 icon = { int(pixels.size()), bitmap.width, bitmap.height };
                 for (int y = 0; y < bitmap.height; ++y)
                 {
@@ -129,7 +130,7 @@ namespace iris
             }
             catch (const std::exception& e)
             {
-                printLine(Print::Warning, "[ui] Icon '{}': {}", path, e.what());
+                printLine(Print::Warning, "[ui] Icon '{}': {}", name, e.what());
                 icon = {};
             }
             m_icons.push_back(icon);
@@ -145,7 +146,7 @@ namespace iris
         allocator.flush(m_pixels.allocation, 0, bytes);
     }
 
-    Canvas::Canvas(Device device, std::span<const char* const> icons)
+    Canvas::Canvas(Device device, const filesystem::Path& data, std::span<const char* const> icons)
         : m_device(device)
     {
         const VkDevice vk = device.logical;
@@ -207,7 +208,7 @@ namespace iris
         vkDestroyShaderModule(vk, pipeline.stage.module, nullptr);
         check(result);
 
-        loadIcons(icons);
+        loadIcons(data, icons);
         VkDescriptorBufferInfo buffer { m_pixels.buffer, 0, VK_WHOLE_SIZE };
         VkWriteDescriptorSet write { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET };
         write.dstSet = m_set;

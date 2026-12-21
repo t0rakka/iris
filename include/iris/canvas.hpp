@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 #include <memory>
+#include <mango/filesystem/path.hpp>
 #include <mango/math/math.hpp>
 #include <mango/vulkan/allocator.hpp>
 #include <mango/vulkan/render_target.hpp>
@@ -37,7 +38,7 @@ namespace iris
         Device m_device;
         std::vector<Icon> m_icons;
         vulkan::BufferAllocation m_pixels;
-        void loadIcons(std::span<const char* const> paths);
+        void loadIcons(const filesystem::Path& data, std::span<const char* const> icons);
         void dispatch(Rect rect, math::float32x4 color, int bevel, Icon icon, math::float32x4 segment = math::float32x4(0.0f));
         std::unique_ptr<vulkan::RenderTarget> m_target;
         VkImageView m_camera = VK_NULL_HANDLE;
@@ -51,7 +52,8 @@ namespace iris
         VkCommandBuffer m_cmd = VK_NULL_HANDLE;
 
     public:
-        explicit Canvas(Device device, std::span<const char* const> icons = {});
+        explicit Canvas(Device device, const filesystem::Path& data = filesystem::Path(""),
+                        std::span<const char* const> icons = {});
         ~Canvas();
 
         vulkan::RenderTarget& target() { return *m_target; }
