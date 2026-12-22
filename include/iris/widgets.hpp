@@ -29,6 +29,21 @@ namespace iris
         Color disabledField = lavender * 0.22f + panel * 0.78f;
     };
 
+    // Vertical scroll indicator. The application owns the track and the
+    // scroll position; press and drag map the pointer onto that position.
+    struct Scrollbar
+    {
+        Rect track {};
+        Rect thumb {};
+        int grab = 0;
+        bool held = false;
+
+        void place(Rect area, float position, float portion, int minThumb);
+        bool press(int x, int y, float& position);
+        bool drag(int x, int y, float& position);
+        void release();
+    };
+
     class Widgets : private NonCopyable
     {
     public:
@@ -50,6 +65,7 @@ namespace iris
         void toggle(Rect r, std::string_view name, bool checked);
         void number(Rect r, float value, bool enabled);
         int numberStep(Rect r, int x) const;
+        void scrollbar(const Scrollbar& bar);
 
     private:
         vulkan::FontRenderer text;

@@ -52,7 +52,7 @@ Include `<iris/widgets.hpp>` for controls or `<iris/canvas.hpp>` for drawing alo
 
 Create one `Widgets` per output with a font path and optional icon paths. Call `begin` with the command buffer, output extent, a valid sampled scene image, an optional second image, content scale, HDR flag and pointer coordinates in framebuffer pixels. Use `px` to scale logical dimensions. Draw controls and call `end` with the same command buffer and extent plus the swapchain frame index to get the composed target.
 
-The application owns layout, values and events. Use `Rect::contains` to route presses. Inside a numeric field, `numberStep` returns -1 or +1 for the end buttons and zero for the drag region. Keep project-specific actions, assets and engine adapters in the application.
+The application owns layout, values and events. Use `Rect::contains` to route presses. Inside a numeric field, `numberStep` returns -1 or +1 for the end buttons and zero for the drag region. A `Scrollbar` places a vertical indicator from a 0–1 position and a visible portion of the content. `press` starts a drag on the thumb or jumps from the track, `drag` updates the position while the pointer is held, and `release` ends it. Draw the indicator with `scrollbar`. Keep project-specific actions, assets and engine adapters in the application.
 
 Use `Canvas::atlas` to fit a source rectangle from the secondary sampled image
 into a destination rectangle. The sampler clamps to texel centers within

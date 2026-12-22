@@ -108,6 +108,58 @@ namespace iris
         label(r.x + px(30), r.y + r.h / 2, name, colors.white);
     }
 
+    void Scrollbar::place(Rect area, float position, float portion, int minThumb)
+    {
+        track = area;
+        portion = std::clamp(portion, 0.0f, 1.0f);
+        position = std::clamp(position, 0.0f, 1.0f);
+        if (area.w <= 0 || area.h <= 0 || portion >= 1.0f)
+        {
+            thumb = {};
+            return;
+        }
+
+        const int thumbH = std::min(area.h, std::max(minThumb, int(std::lround(area.h * portion))));
+        const int travel = std::max(0, area.h - thumbH);
+        const int top = area.y + int(std::lround(travel * position));
+        thumb = { area.x, top, area.w, thumbH };
+    }
+
+    bool Scrollbar::press(int x, int y, float& position)
+    {
+        if (thumb.w <= 0 || thumb.h <= 0 || !track.contains(x, y))
+            return false;
+        held = true;
+        grab = thumb.contains(x, y) ? y - thumb.y : thumb.h / 2;
+        return drag(x, y, position);
+    }
+
+    bool Scrollbar::drag(int x, int y, float& position)
+    {
+        if (!held || thumb.h <= 0)
+            return false;
+        const int travel = std::max(0, track.h - thumb.h);
+        const int top = std::clamp(y - grab, track.y, track.y + travel);
+        position = travel > 0 ? float(top - track.y) / float(travel) : 0.0f;
+        thumb.y = top;
+        return true;
+    }
+
+    void Scrollbar::release()
+    {
+        held = false;
+        grab = 0;
+    }
+
+    void Widgets::scrollbar(const Scrollbar& bar)
+    {
+        if (bar.thumb.w <= 0 || bar.thumb.h <= 0)
+            return;
+        const bool hot = bar.held || bar.track.contains(mouseX, mouseY);
+        canvas.draw(bar.track, colors.idle);
+        canvas.draw(bar.thumb, hot ? colors.white : colors.muted);
+    }
+
     int Widgets::numberStep(Rect r, int x) const
     {
         const int end = px(24);
