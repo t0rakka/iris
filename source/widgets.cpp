@@ -50,6 +50,14 @@ namespace iris
         vulkan::TextStyle style;
         style.color = color;
         style.pixelHeight = float(px(points));
+        // Linear-light blending makes partially covered dark strokes look
+        // thin against a bright fill. Increase ink coverage at small sizes
+        // without changing glyph advances or the weight of light labels.
+        if (color.x == colors.ink.x && color.y == colors.ink.y && color.z == colors.ink.z)
+        {
+            float small = std::clamp((20.0f - style.pixelHeight) / 7.0f, 0.0f, 1.0f);
+            style.stemDarkening = 1.0f + 2.8f * small;
+        }
         style.hinting = vulkan::FontHinting::Light;
         if (centered)
             x -= int(text.textWidth(font, value, style) / 2);
