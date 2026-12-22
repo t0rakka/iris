@@ -74,31 +74,17 @@ namespace iris
         style.pixelHeight = float(px(points));
         style.hinting = vulkan::FontHinting::Light;
         const int center = r.y + r.h / 2;
-        if (text.textWidth(font, value, style) <= r.w)
+        if (text.fitPrefix(font, value, float(r.w), style) == value.size())
         {
             label(r.x, center, value, color, points);
             return;
         }
 
-        const float available = r.w - text.textWidth(font, "…", style);
+        const float available = float(r.w) - text.textWidth(font, "…", style);
         if (available < 0)
             return;
-        size_t lo = 0, hi = value.size();
-        while (lo < hi)
-        {
-            size_t mid = (lo + hi + 1) / 2;
-            while (mid < value.size() && (value[mid] & 0xc0) == 0x80)
-                ++mid;
-            if (text.textWidth(font, value.substr(0, mid), style) <= available)
-                lo = mid;
-            else
-            {
-                hi = mid - 1;
-                while (hi > lo && (value[hi] & 0xc0) == 0x80)
-                    --hi;
-            }
-        }
-        label(r.x, center, std::string(value.substr(0, lo)) + "…", color, points);
+        const size_t fit = text.fitPrefix(font, value, available, style);
+        label(r.x, center, std::string(value.substr(0, fit)) + "…", color, points);
     }
 
     void Widgets::button(Rect r, std::string_view name, bool active, bool enabled, int points)
