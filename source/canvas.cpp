@@ -75,11 +75,19 @@ namespace iris
                     c = textureLod(camera, (vec2(p) + 0.5) / vec2(rect.zw), 0.0);
                 else if (color.a < 0.0)
                     c = textureLod(scene, (vec2(p) + 0.5) / vec2(rect.zw), 0.0);
-                else if (bevel > 0)
+                else
                 {
-                    c.rgb *= mix(1.13, 0.87, float(p.y) / float(rect.w));
-                    if (p.x < bevel || p.y < bevel) c.rgb += 0.055;
-                    if (p.x >= rect.z - bevel || p.y >= rect.w - bevel) c.rgb *= 0.32;
+                    if (bevel > 0)
+                    {
+                        c.rgb *= mix(1.13, 0.87, float(p.y) / float(rect.w));
+                        if (p.x < bevel || p.y < bevel) c.rgb += 0.055;
+                        if (p.x >= rect.z - bevel || p.y >= rect.w - bevel) c.rgb *= 0.32;
+                    }
+                    if (c.a < 1.0)
+                    {
+                        vec4 dstColor = imageLoad(outputImage, dst);
+                        c = vec4(c.rgb * c.a, c.a) + dstColor * (1.0 - c.a);
+                    }
                 }
                 imageStore(outputImage, dst, c);
             }
@@ -279,6 +287,9 @@ namespace iris
 
     void Canvas::draw(Rect rect, math::float32x4 color, int bevel)
     {
+        if (color.w <= 0.0f)
+            return;
+        color.w = std::min(float(color.w), 1.0f);
         dispatch(rect, color, bevel, {});
     }
 
@@ -316,6 +327,7 @@ namespace iris
 
     void Canvas::preview(Rect rect, VkExtent2D source, bool camera)
     {
-        draw(rect.fit(int(source.width), int(source.height)), math::float32x4 { 0, 0, 0, camera ? -2.0f : -1.0f });
+        dispatch(rect.fit(int(source.width), int(source.height)),
+                 math::float32x4 { 0, 0, 0, camera ? -2.0f : -1.0f }, 0, {});
     }
 }

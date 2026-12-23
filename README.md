@@ -84,6 +84,11 @@ colors and release. In an event-driven viewer, request a redraw when
 screen. The normalized `place`, `press`, `drag` and `release` API also
 remains available.
 
+`Canvas::draw` takes linear RGB and opacity in the fourth color component.
+Use 0 for transparent and 1 for opaque. Iris blends in linear light.
+For example, `ui.canvas.draw(panel, {0, 0, 0, 0.84f});` darkens the area
+behind a label. Draw the background first and the text last.
+
 Use `Canvas::atlas` to fit a source rectangle from the secondary sampled image
 into a destination rectangle. The sampler clamps to texel centers within
 the slot. `<iris/rect.hpp>` provides geometry without Vulkan dependencies.
