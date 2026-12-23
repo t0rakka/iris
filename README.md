@@ -52,7 +52,37 @@ Include `<iris/widgets.hpp>` for controls or `<iris/canvas.hpp>` for drawing alo
 
 Create one `Widgets` per output with a font path and optional icon paths. Call `begin` with the command buffer, output extent, a valid sampled scene image, an optional second image, content scale, HDR flag and pointer coordinates in framebuffer pixels. Use `px` to scale logical dimensions. Draw controls and call `end` with the same command buffer and extent plus the swapchain frame index to get the composed target.
 
-The application owns layout, values and events. Use `Rect::contains` to route presses. Inside a numeric field, `numberStep` returns -1 or +1 for the end buttons and zero for the drag region. A `Scrollbar` places a vertical indicator from a 0–1 position and a visible portion of the content. `press` starts a drag on the thumb or jumps from the track, `drag` updates the position while the pointer is held, and `release` ends it. Draw the indicator with `scrollbar`. Keep project-specific actions, assets and engine adapters in the application.
+The application owns layout, values and events. Use `Rect::contains` to route presses. Inside a numeric field, `numberStep` returns -1 or +1 for the end buttons and zero for the drag region. Keep project-specific actions, assets and engine adapters in the application.
+
+### Vertical scrollbars
+
+Keep an `iris::Scrollbar` for each scrollable region. Each frame, give Iris
+a track rectangle in framebuffer pixels. The offset, visible extent and
+maximum offset can all be in rows, logical units or pixels.
+
+```cpp
+iris::Scrollbar bar;
+double offset = 0;
+
+// In the draw pass, after the content.
+ui.scrollbar(bar, track, offset, visibleRows, std::max(0, totalRows - visibleRows));
+
+// In the pointer handler, before dispatching to other controls.
+if (bar.input(event, x, y))
+{
+    offset = bar.offset;
+    requestRedraw();
+    return;
+}
+```
+
+Forward `iris::Scrollbar::Event::Press` and `Release` for the left button
+and `Move` for pointer motion. Keep forwarding events outside the track
+during a drag. Iris handles the grab point, track clicks, clamping, hover
+colors and release. In an event-driven viewer, request a redraw when
+`bar.hot(x, y)` changes. Reset the bar with `bar = {};` when leaving the
+screen. The normalized `place`, `press`, `drag` and `release` API also
+remains available.
 
 Use `Canvas::atlas` to fit a source rectangle from the secondary sampled image
 into a destination rectangle. The sampler clamps to texel centers within

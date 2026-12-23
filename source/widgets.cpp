@@ -102,6 +102,43 @@ namespace iris
         label(r.x + px(30), r.y + r.h / 2, name, colors.white);
     }
 
+    bool Scrollbar::hot(int x, int y) const
+    {
+        return held || (thumb.h > 0 && track.contains(x, y));
+    }
+
+    bool Scrollbar::input(Event event, int x, int y)
+    {
+        if (event == Event::Release)
+        {
+            if (!held)
+                return false;
+            release();
+            return true;
+        }
+
+        const int before = thumb.y;
+        float position = 0;
+        const bool consumed = event == Event::Press ? press(x, y, position) : drag(x, y, position);
+        if (!consumed)
+            return false;
+        // A thumb pixel can represent many rows. Grabbing it without
+        // moving must preserve the application's exact scroll position.
+        if (thumb.y != before)
+            offset = position * limit;
+        return true;
+    }
+
+    void Scrollbar::place(Rect area, double value, double visible, double maximum, int minThumb)
+    {
+        limit = std::max(0.0, maximum);
+        offset = std::clamp(value, 0.0, limit);
+        if (limit == 0 || visible <= 0)
+            place({}, 0, 1, minThumb);
+        else
+            place(area, float(offset / limit), float(visible / (visible + limit)), minThumb);
+    }
+
     void Scrollbar::place(Rect area, float position, float portion, int minThumb)
     {
         track = area;
@@ -110,10 +147,12 @@ namespace iris
         if (area.w <= 0 || area.h <= 0 || portion >= 1.0f)
         {
             thumb = {};
+            release();
             return;
         }
 
-        const int thumbH = std::min(area.h, std::max(minThumb, int(std::lround(area.h * portion))));
+        const int desired = std::max(minThumb, int(std::lround(area.h * portion)));
+        const int thumbH = std::clamp(desired, 1, std::max(1, area.h - 1));
         const int travel = std::max(0, area.h - thumbH);
         const int top = area.y + int(std::lround(travel * position));
         thumb = { area.x, top, area.w, thumbH };
@@ -145,11 +184,17 @@ namespace iris
         grab = 0;
     }
 
+    void Widgets::scrollbar(Scrollbar& bar, Rect track, double offset, double visible, double limit)
+    {
+        bar.place(track, offset, visible, limit, px(20));
+        scrollbar(bar);
+    }
+
     void Widgets::scrollbar(const Scrollbar& bar)
     {
         if (bar.thumb.w <= 0 || bar.thumb.h <= 0)
             return;
-        const bool hot = bar.held || bar.track.contains(mouseX, mouseY);
+        const bool hot = bar.hot(mouseX, mouseY);
         canvas.draw(bar.track, colors.idle);
         canvas.draw(bar.thumb, hot ? colors.white : colors.muted);
     }

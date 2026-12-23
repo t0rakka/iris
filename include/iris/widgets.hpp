@@ -29,15 +29,25 @@ namespace iris
         Color disabledField = lavender * 0.22f + panel * 0.78f;
     };
 
-    // Vertical scroll indicator. The application owns the track and the
-    // scroll position; press and drag map the pointer onto that position.
+    // Keep one scrollbar per scrollable region. Layout and input use the
+    // same units as the content (rows, logical units or pixels).
     struct Scrollbar
     {
+        enum class Event { Press, Move, Release };
+
         Rect track {};
         Rect thumb {};
         int grab = 0;
         bool held = false;
 
+        double offset = 0;
+        double limit = 0;
+
+        bool hot(int x, int y) const;
+        bool input(Event event, int x, int y);
+        void place(Rect area, double value, double visible, double maximum, int minThumb);
+
+        // Low-level normalized interface.
         void place(Rect area, float position, float portion, int minThumb);
         bool press(int x, int y, float& position);
         bool drag(int x, int y, float& position);
@@ -66,6 +76,7 @@ namespace iris
         void number(Rect r, float value, bool enabled);
         int numberStep(Rect r, int x) const;
         void scrollbar(const Scrollbar& bar);
+        void scrollbar(Scrollbar& bar, Rect track, double offset, double visible, double limit);
 
     private:
         vulkan::FontRenderer text;
