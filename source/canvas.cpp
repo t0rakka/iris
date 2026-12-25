@@ -29,6 +29,7 @@ namespace iris
                 int offset;
                 ivec2 iconSize;
                 vec4 segment;
+                uint mask[16];
             };
             void main()
             {
@@ -38,7 +39,15 @@ namespace iris
                     any(greaterThanEqual(dst, imageSize(outputImage)))) return;
 
                 vec4 c = color;
-                if (bevel == -2)
+                if (bevel == -3)
+                {
+                    int cell = p.x / iconSize.x;
+                    if ((mask[cell / 32] & (1u << (cell % 32))) == 0u ||
+                        p.x % iconSize.x >= iconSize.y) return;
+                    if (c.a < 1.0)
+                        c = vec4(c.rgb * c.a, c.a) + imageLoad(outputImage, dst) * (1.0 - c.a);
+                }
+                else if (bevel == -2)
                 {
                     vec2 local = (vec2(p) + 0.5) * segment.zw / vec2(rect.zw);
                     vec2 uv = segment.xy + clamp(local, vec2(0.5), segment.zw - 0.5);
@@ -100,7 +109,9 @@ namespace iris
             int bevel;
             int offset, width, height;
             math::float32x4 segment;
+            u32 mask[16];
         };
+        static_assert(sizeof(Params) == 128);
 
         void check(VkResult result)
         {
@@ -293,6 +304,45 @@ namespace iris
         dispatch(rect, color, bevel, {});
     }
 
+    void Canvas::strip(Rect rect, std::span<const u8> cells,
+                       std::span<const math::float32x4> palette, int gap)
+    {
+        if (rect.w <= 0 || rect.h <= 0 || cells.empty() || cells.size() > size_t(rect.w))
+            return;
+
+        const int stride = rect.w / int(cells.size());
+        const int width = stride - std::clamp(gap, 0, stride - 1);
+        // A 512-bit mask fits alongside the normal parameters in Vulkan's
+        // guaranteed push constant space. All writes are disjoint, so only
+        // the next canvas operation needs a barrier.
+        constexpr int batch = 512;
+        for (int first = 0; first < int(cells.size()); first += batch)
+        {
+            const int count = std::min(batch, int(cells.size()) - first);
+            Rect r { rect.x + first * stride, rect.y, count * stride, rect.h };
+            for (size_t i = 0; i < std::min<size_t>(palette.size(), 256); ++i)
+            {
+                if (palette[i].w <= 0)
+                    continue;
+                Params params { r, palette[i], -3, 0, stride, width, math::float32x4(0.0f), {} };
+                bool used = false;
+                for (int j = 0; j < count; ++j)
+                {
+                    if (cells[first + j] == i)
+                    {
+                        params.mask[j / 32] |= 1u << (j % 32);
+                        used = true;
+                    }
+                }
+                if (!used)
+                    continue;
+                vkCmdPushConstants(m_cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(params), &params);
+                vkCmdDispatch(m_cmd, (r.w + 7) / 8, (r.h + 7) / 8, 1);
+            }
+        }
+        barrier(m_cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT);
+    }
+
     bool Canvas::icon(Rect rect, size_t index)
     {
         if (index >= m_icons.size() || m_icons[index].width <= 0 || m_icons[index].height <= 0)
@@ -311,7 +361,7 @@ namespace iris
     {
         if (rect.w <= 0 || rect.h <= 0)
             return;
-        const Params params { rect, color, bevel, icon.offset, icon.width, icon.height, segment };
+        const Params params { rect, color, bevel, icon.offset, icon.width, icon.height, segment, {} };
         vkCmdPushConstants(m_cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(params), &params);
         vkCmdDispatch(m_cmd, (rect.w + 7) / 8, (rect.h + 7) / 8, 1);
         barrier(m_cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT);

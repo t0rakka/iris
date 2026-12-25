@@ -60,6 +60,9 @@ namespace iris
         bool begin(VkCommandBuffer cmd, VkExtent2D extent, VkImageView scene, VkImageView camera = VK_NULL_HANDLE);
         // Straight linear RGB and opacity (0 skips the draw, 1 overwrites).
         void draw(Rect rect, math::float32x4 color, int bevel = 0);
+        // Equal-width cells, one palette index per cell. Gap is in pixels.
+        // Indices outside the palette leave their cells untouched.
+        void strip(Rect rect, std::span<const u8> cells, std::span<const math::float32x4> palette, int gap = 0);
         bool icon(Rect rect, size_t index);
         void axis(Rect rect, math::float32x4 color, float x, float y);
         // Sample a pixel rectangle of the secondary image, clamped to texel centers.
